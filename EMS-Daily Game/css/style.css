@@ -1,0 +1,1058 @@
+/* 《救護小日常》溫馨日系醫療救護風 RWD 樣式表 */
+
+:root {
+  --bg-cream: #fdfaf5;
+  --bg-card: #ffffff;
+  --bg-soft: #f3f6fa;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-soft: #e2e8f0;
+  --ems-red: #e63946;
+  --ems-red-dark: #c81e2b;
+  --ems-blue: #1d6fa5;
+  --ems-teal: #2a9d8f;
+  --ems-gold: #f4b400;
+  --ems-amber: #d97706;
+  --shadow-sm: 0 2px 8px rgba(30, 41, 59, 0.06);
+  --shadow-md: 0 8px 24px rgba(30, 41, 59, 0.09);
+  --radius-md: 14px;
+  --radius-lg: 20px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, -apple-system, sans-serif;
+  background: var(--bg-cream);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 16px 32px;
+}
+
+.view {
+  display: none;
+}
+
+.view-active {
+  display: block;
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted-text {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* ==================== 按鈕系統 ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+  font-family: inherit;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  border-radius: 10px;
+}
+
+.btn-lg {
+  min-height: 52px;
+  padding: 12px 28px;
+  font-size: 1.08rem;
+}
+
+.btn-primary {
+  background: var(--ems-red);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.28);
+}
+
+.btn-primary:hover {
+  background: var(--ems-red-dark);
+}
+
+.btn-secondary {
+  background: var(--ems-blue);
+  color: #fff;
+}
+
+.btn-warning {
+  background: var(--ems-gold);
+  color: var(--text-main);
+}
+
+.btn-success {
+  background: var(--ems-teal);
+  color: #fff;
+}
+
+.btn-outline {
+  background: #fff;
+  color: var(--text-main);
+  border-color: var(--border-soft);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-main);
+}
+
+.btn-ghost:hover {
+  background: rgba(30, 41, 59, 0.06);
+}
+
+/* ==================== 1. 主標題畫面 ==================== */
+.title-card {
+  max-width: 740px;
+  margin: 36px auto 16px;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  border: 2px solid #f1e6d6;
+}
+
+.hero-badge {
+  width: 180px;
+  margin: 0 auto 12px;
+}
+
+.ambulance-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(30, 41, 59, 0.12));
+}
+
+.pill-tag {
+  display: inline-block;
+  background: #eef6fc;
+  color: var(--ems-blue);
+  border: 1px solid #bfdbfe;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.game-title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.game-subtitle {
+  color: var(--text-muted);
+  font-size: 1rem;
+  margin-bottom: 24px;
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.howto-box {
+  text-align: left;
+  background: #f8fbff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.howto-box h3 {
+  font-size: 0.96rem;
+  color: var(--ems-blue);
+  margin-bottom: 8px;
+}
+
+.howto-list {
+  padding-left: 20px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.howto-list code {
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.disclaimer {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--bg-soft);
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.deployer-credit {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: var(--text-main);
+  text-align: right;
+}
+
+.btn-mute-toggle.is-muted {
+  background: #f1f5f9;
+  color: var(--text-muted);
+  border-color: #cbd5e1;
+}
+
+/* ==================== 2. 選關與雙 EMT 編組 ==================== */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.top-bar h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.team-setup-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-soft);
+  margin-bottom: 16px;
+}
+
+.team-setup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.team-setup-header h3 {
+  font-size: 1rem;
+  margin-bottom: 2px;
+}
+
+.tier-summary-badge {
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.team-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.emt-slot-card {
+  background: var(--bg-soft);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slot-label {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.tier-btn-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tier-btn {
+  min-height: 38px;
+  border-radius: 8px;
+  border: 2px solid var(--border-soft);
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.tier-btn.active[data-tier='EMT-1'] {
+  background: var(--ems-teal);
+  border-color: var(--ems-teal);
+  color: #fff;
+}
+
+.tier-btn.active[data-tier='EMT-2'] {
+  background: var(--ems-blue);
+  border-color: var(--ems-blue);
+  color: #fff;
+}
+
+.tier-btn.active[data-tier='EMT-P'] {
+  background: var(--ems-gold);
+  border-color: var(--ems-amber);
+  color: var(--text-main);
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+
+.filter-tab {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft);
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.filter-tab.active {
+  background: var(--text-main);
+  color: #fff;
+  border-color: var(--text-main);
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 14px;
+}
+
+.scenario-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scenario-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+}
+
+.badge-medical {
+  background: var(--ems-blue);
+}
+
+.badge-trauma {
+  background: var(--ems-red);
+}
+
+.badge-special {
+  background: var(--ems-teal);
+}
+
+.scenario-card h3 {
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.scenario-sub {
+  font-size: 0.84rem;
+  color: var(--ems-blue);
+  font-weight: 700;
+}
+
+.scenario-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.scenario-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-main);
+}
+
+.meta-chip {
+  background: var(--bg-soft);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.scenario-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.scenario-actions .btn-primary {
+  flex: 1;
+}
+
+/* ==================== 3. 遊戲主畫面 ==================== */
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.game-header-left,
+.game-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.game-title-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-title-meta h2 {
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.status-pill {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.stage-wrapper {
+  width: 100%;
+  background: #e2e8f0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 2px solid #cbd5e1;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 10px;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* 患者生理監測卡片列 */
+.patient-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+.patient-card {
+  flex: 1 0 240px;
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--border-soft);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.patient-card.selected {
+  border-color: var(--ems-red);
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.14);
+}
+
+.patient-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.patient-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.vital-item {
+  background: var(--bg-soft);
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.vital-item strong {
+  display: block;
+  font-size: 0.82rem;
+}
+
+.vital-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* 雙欄工作區 */
+.game-workspace {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.command-panel,
+.log-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.emt-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.emt-tab {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-soft);
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 6px 10px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.emt-tab.active {
+  border-color: var(--ems-blue);
+  background: #eff6ff;
+  color: var(--ems-blue);
+}
+
+.emt-tab.acted {
+  opacity: 0.68;
+}
+
+.special-action-bar {
+  background: #ecfdf5;
+  border: 1.5px solid #34d399;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.skill-cat-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+.skill-cat-tab {
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.skill-cat-tab.active {
+  background: var(--ems-blue);
+  color: #fff;
+  border-color: var(--ems-blue);
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.skill-card {
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 11px;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.skill-card:hover:not(.skill-locked) {
+  border-color: var(--ems-blue);
+  background: #f8fbff;
+  transform: translateY(-1px);
+}
+
+.skill-card.skill-locked {
+  background: #f8fafc;
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.skill-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.skill-name {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text-main);
+}
+
+.tier-mini {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.tier-mini-1 {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tier-mini-2 {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.tier-mini-p {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.skill-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.lock-note {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b45309;
+}
+
+/* 日誌與線索 */
+.log-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.log-header h3 {
+  font-size: 0.96rem;
+}
+
+.clinical-findings {
+  margin-bottom: 8px;
+}
+
+.finding-box {
+  background: #eff6ff;
+  border-left: 4px solid var(--ems-blue);
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+
+.action-log {
+  max-height: 310px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.log-entry {
+  font-size: 0.82rem;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
+.log-entry.log-dispatch {
+  background: #fef2f2;
+  border-left: 4px solid var(--ems-red);
+  font-weight: 600;
+}
+
+.log-entry.log-hint {
+  background: #fefce8;
+  border-left: 4px solid var(--ems-gold);
+}
+
+.log-entry.log-phase {
+  background: #ecfdf5;
+  border-left: 4px solid var(--ems-teal);
+  font-weight: 700;
+}
+
+.log-entry.log-warning {
+  background: #fff1f2;
+  border-left: 4px solid #e11d48;
+  color: #9f1239;
+  font-weight: 700;
+}
+
+/* ==================== 4. 總評與手冊原文對照 ==================== */
+.summary-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summary-hero {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  text-align: center;
+  border: 2px solid #f1e6d6;
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-stars {
+  font-size: 2.2rem;
+  letter-spacing: 6px;
+  margin-bottom: 6px;
+}
+
+.summary-score {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: var(--ems-red);
+}
+
+.summary-section {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-section h3 {
+  font-size: 1.05rem;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eval-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  font-size: 0.88rem;
+}
+
+.eval-row.pass {
+  background: #ecfdf5;
+}
+
+.eval-row.fail {
+  background: #fef2f2;
+}
+
+.eval-row.na {
+  background: #f8fafc;
+  color: var(--text-muted);
+}
+
+/* 手冊原文檢視器 */
+.manual-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.manual-tab {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-soft);
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.manual-tab.active {
+  background: var(--ems-blue);
+  color: #fff;
+  border-color: var(--ems-blue);
+}
+
+.manual-doc {
+  background: #fffdf9;
+  border: 1.5px solid #e5dccb;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.manual-doc-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 2px solid #e5dccb;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.manual-block {
+  margin-bottom: 12px;
+}
+
+.manual-block h4 {
+  font-size: 0.92rem;
+  color: var(--ems-blue);
+  margin-bottom: 6px;
+}
+
+.manual-block ul {
+  padding-left: 20px;
+  font-size: 0.86rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ==================== 彈窗 ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 999;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 680px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 8px;
+}
+
+.triage-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.handover-opt {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-soft);
+  background: #fff;
+  cursor: pointer;
+  margin-bottom: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.handover-opt:hover {
+  border-color: var(--ems-blue);
+  background: #eff6ff;
+}
+
+/* ==================== RWD 平板與手機斷點 ==================== */
+@media (max-width: 960px) {
+  .game-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    padding: 8px 10px 24px;
+  }
+  .title-card {
+    padding: 24px 16px;
+    margin-top: 14px;
+  }
+  .team-slots {
+    grid-template-columns: 1fr;
+  }
+  .skill-grid {
+    grid-template-columns: 1fr;
+  }
+  .vitals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .patient-card {
+    flex: 0 0 82vw;
+  }
+  .game-title-meta h2 {
+    font-size: 0.95rem;
+  }
+  .emt-tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 6px;
+    font-size: 0.84rem;
+  }
+}

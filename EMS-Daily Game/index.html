@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>救護小日常 — 2D 橫向回合制緊急救護模擬遊戲</title>
+  <meta name="description" content="依據臺北市政府緊急救護技術員到院前緊急救護作業程序手冊（115年第六版）設計之 2D 橫向回合制救護遊戲，支援雙 EMT 分級協作與跨裝置遊玩。" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== 1. 標題主畫面 ==================== -->
+    <section id="view-title" class="view view-active">
+      <div class="title-card">
+        <div class="hero-badge" aria-hidden="true">
+          <svg viewBox="0 0 180 100" class="ambulance-svg">
+            <rect x="20" y="28" width="110" height="50" rx="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="4" />
+            <path d="M130 40 L156 40 L166 56 L166 78 L130 78 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
+            <rect x="22" y="54" width="142" height="10" fill="#E63946" />
+            <rect x="136" y="45" width="18" height="12" rx="2" fill="#BAE6FD" stroke="#1E293B" stroke-width="2" />
+            <rect x="66" y="34" width="12" height="28" rx="2" fill="#E63946" />
+            <rect x="58" y="42" width="28" height="12" rx="2" fill="#E63946" />
+            <rect x="76" y="18" width="22" height="10" rx="4" fill="#EF4444" stroke="#1E293B" stroke-width="2.5" />
+            <circle cx="52" cy="80" r="12" fill="#334155" stroke="#1E293B" stroke-width="3" />
+            <circle cx="52" cy="80" r="5" fill="#CBD5E1" />
+            <circle cx="140" cy="80" r="12" fill="#334155" stroke="#1E293B" stroke-width="3" />
+            <circle cx="140" cy="80" r="5" fill="#CBD5E1" />
+          </svg>
+        </div>
+        <span class="pill-tag">臺北市第六版作業程序手冊（115年）</span>
+        <h1 class="game-title">救護小日常</h1>
+        <p class="game-subtitle">
+          2D 橫向回合制緊急救護模擬・雙 EMT 分級協作・內外科與大量傷病患檢傷
+        </p>
+        <div class="title-actions">
+          <button id="btn-start-game" class="btn btn-primary btn-lg">🚑 開始出勤</button>
+          <button id="btn-open-tiers" class="btn btn-secondary">🎖️ EMT 分級權限百科</button>
+          <button id="btn-open-library" class="btn btn-outline">📖 手冊原文速查</button>
+          <button class="btn btn-outline btn-mute-toggle" aria-label="切換音效靜音">🔊 音效開</button>
+        </div>
+
+        <div class="howto-box">
+          <h3>🎮 遊戲操作說明</h3>
+          <ol class="howto-list">
+            <li><strong>自由編組出勤</strong>：點擊「開始出勤」後，可自由搭配主手與副手 2 名 EMT 的分級（<code>EMT-1</code>／<code>EMT-2</code>／<code>EMT-P</code>），不同等級將解鎖對應單項技術、藥物與 <code>O1</code> 線上醫療指導權限。</li>
+            <li><strong>四階段回合協作</strong>：依序完成「<strong>G2 現場安全評估 → 現場救護處置 → G6 車內照護 → G7 急診交接</strong>」；每回合 2 位 EMT 各可執行 1 項操作，點擊 2D 畫面中或下方患者卡片即可切換照護目標（支援單人與 2–5 名大量傷病患檢傷）。</li>
+            <li><strong>總評與手冊原文對照</strong>：完成交接或檢傷後，系統將依隊伍最高分級進行公平評分，並於總評頁面完整附上該情境對應之手冊原始「程序、要旨與註解」供複習參考。</li>
+          </ol>
+        </div>
+
+        <div class="disclaimer">
+          <p>
+            本遊戲為緊急救護教育訓練輔助模擬，流程與總評原文摘錄自《臺北市政府緊急救護技術員到院前緊急救護作業程序手冊（115年4月第六版）》，原始版權歸臺北市政府消防局所有；實際勤務請依最新正式規範與醫療指導醫師指示執行。
+          </p>
+          <p class="deployer-credit">部屬人:宜縣救護義消 林浩楨</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 選關與雙 EMT 編組畫面 ==================== -->
+    <section id="view-select" class="view">
+      <header class="top-bar">
+        <button id="btn-back-title" class="btn btn-sm btn-ghost">← 返回首頁</button>
+        <h2>選擇出勤情境與 EMT 分級編組</h2>
+        <button id="btn-select-tiers" class="btn btn-sm btn-outline">🎖️ 分級說明</button>
+      </header>
+
+      <div class="team-setup-panel">
+        <div class="team-setup-header">
+          <div>
+            <h3>👥 出勤救護編組（預設 2 名 EMT，可自由搭配分級）</h3>
+            <p class="muted-text">不同分級將即時解鎖或限制對應單項技術、藥物與 O1 線上醫療指導權限。</p>
+          </div>
+          <div id="team-tier-summary" class="tier-summary-badge"></div>
+        </div>
+        <div class="team-slots">
+          <div class="emt-slot-card">
+            <span class="slot-label">主手（Leader）</span>
+            <div class="tier-btn-group" data-slot="0">
+              <button class="tier-btn" data-tier="EMT-1">EMT-1</button>
+              <button class="tier-btn" data-tier="EMT-2">EMT-2</button>
+              <button class="tier-btn" data-tier="EMT-P">EMT-P (P)</button>
+            </div>
+          </div>
+          <div class="emt-slot-card">
+            <span class="slot-label">副手（Partner）</span>
+            <div class="tier-btn-group" data-slot="1">
+              <button class="tier-btn" data-tier="EMT-1">EMT-1</button>
+              <button class="tier-btn" data-tier="EMT-2">EMT-2</button>
+              <button class="tier-btn" data-tier="EMT-P">EMT-P (P)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-tabs" role="tablist">
+        <button class="filter-tab active" data-filter="all">全部情境 (8)</button>
+        <button class="filter-tab" data-filter="medical">內科 (3)</button>
+        <button class="filter-tab" data-filter="trauma">外科 (3)</button>
+        <button class="filter-tab" data-filter="special">特殊 / 多人檢傷 (2)</button>
+      </div>
+
+      <div id="scenario-grid" class="scenario-grid"></div>
+    </section>
+
+    <!-- ==================== 3. 遊戲主畫面 ==================== -->
+    <section id="view-game" class="view">
+      <header class="game-header">
+        <div class="game-header-left">
+          <button id="btn-quit-game" class="btn btn-sm btn-ghost">← 退出</button>
+          <div class="game-title-meta">
+            <span id="hud-scenario-badge" class="badge"></span>
+            <h2 id="hud-scenario-title"></h2>
+          </div>
+        </div>
+        <div class="game-header-right">
+          <span id="hud-online-md" class="status-pill hidden">📞 O1 線上醫囑已核准</span>
+          <button class="btn btn-sm btn-outline btn-mute-toggle" aria-label="切換音效靜音">🔊 音效開</button>
+          <button id="btn-end-turn" class="btn btn-sm btn-warning">⏭️ 結束回合</button>
+        </div>
+      </header>
+
+      <!-- 2D 橫向 Canvas 舞台 -->
+      <div class="stage-wrapper">
+        <canvas id="game-canvas" aria-label="2D 橫向救護情境畫面"></canvas>
+      </div>
+
+      <!-- 患者生理監測卡片列 -->
+      <div id="patient-strip" class="patient-strip"></div>
+
+      <!-- 中央與下方操作區：左(或上)雙EMT指令面板 + 右(或下)勤務日誌 -->
+      <div class="game-workspace">
+        <div class="command-panel">
+          <div class="emt-tabs">
+            <button id="tab-emt-0" class="emt-tab active" data-emt="0"></button>
+            <button id="tab-emt-1" class="emt-tab" data-emt="1"></button>
+          </div>
+
+          <div id="special-action-bar" class="special-action-bar hidden"></div>
+
+          <div id="skill-category-tabs" class="skill-cat-tabs"></div>
+          <div id="skill-grid" class="skill-grid"></div>
+        </div>
+
+        <aside class="log-panel">
+          <div class="log-header">
+            <h3>📋 救護紀錄與臨床線索</h3>
+            <span id="hud-turn-info" class="muted-text"></span>
+          </div>
+          <div id="clinical-findings" class="clinical-findings"></div>
+          <div id="action-log" class="action-log"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 任務總評與手冊原文對照畫面 ==================== -->
+    <section id="view-summary" class="view">
+      <header class="top-bar">
+        <button id="btn-summary-select" class="btn btn-sm btn-ghost">← 選擇其他情境</button>
+        <h2>📊 救護任務總評與作業程序原文參考</h2>
+        <button id="btn-summary-retry" class="btn btn-sm btn-primary">🔄 重新挑戰</button>
+      </header>
+
+      <div id="summary-content" class="summary-container"></div>
+    </section>
+
+    <!-- ==================== 通用互動彈窗 ==================== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-title"></h3>
+          <button id="modal-close" class="btn btn-sm btn-ghost" aria-label="關閉">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/ui/app.js"></script>
+</body>
+</html>
