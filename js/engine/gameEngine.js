@@ -8,6 +8,8 @@ export class GameEngine {
   constructor(scenario, teamTiers) {
     this.scenario = scenario;
     this.state = this._createInitialState(scenario, teamTiers);
+    this._addLog('dispatch', scenario.dispatchText);
+    this._addLog('hint', `【G2 現場評估提醒】${scenario.safetyHint}`);
   }
 
   _createInitialState(scenario, teamTiers) {
@@ -23,6 +25,8 @@ export class GameEngine {
       scenario,
       phase: 'scene_safety', // scene_safety -> scene_care -> ambulance -> hospital -> finished
       turn: 1,
+      startedAt: Date.now(),
+      eventSeq: 0,
       activeEmtIndex: 0,
       selectedPatientId: patients[0]?.id || null,
       team: [
@@ -52,18 +56,7 @@ export class GameEngine {
       },
       doneSkills: new Set(),
       warnings: [],
-      logs: [
-        {
-          turn: 1,
-          type: 'dispatch',
-          text: scenario.dispatchText,
-        },
-        {
-          turn: 1,
-          type: 'hint',
-          text: `【G2 現場評估提醒】${scenario.safetyHint}`,
-        },
-      ],
+      logs: [],
     };
   }
 
@@ -290,8 +283,14 @@ export class GameEngine {
       case 'apgar_assess': {
         const finding = patient.findings?.[skill.id];
         if (finding) {
-          if (!patient.revealedFindings.includes(finding)) {
-            patient.revealedFindings.push(finding);
+          if (!patient.revealedFindings.some((item) => item.skillId === skill.id && item.text === finding)) {
+            const meta = this._nextMeta();
+            patient.revealedFindings.push({
+              ...meta,
+              skillId: skill.id,
+              skillName: skill.name,
+              text: finding,
+            });
           }
           msg = `【${skill.name}】${finding}`;
         } else {
@@ -902,15 +901,25 @@ export class GameEngine {
     const score = Math.max(0, Math.min(100, rawPercent - penalty));
     const stars = score >= 85 ? 3 : score >= 60 ? 2 : 1;
 
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - s.startedAt) / 1000));
+    const findings = s.patients.flatMap((p) =>
+      (p.revealedFindings || []).map((item) => ({
+        ...item,
+        patientName: p.name,
+      }))
+    );
+
     return {
       score,
       stars,
       turns: s.turn,
+      elapsedSec,
       team: s.team,
       maxTier,
       evaluation,
       warnings: s.warnings,
       logs: s.logs,
+      findings,
       manualRefs: this.scenario.manualRefs,
       triageResults: this.scenario.isTriageScenario
         ? s.patients.map((p) => ({
@@ -924,9 +933,26 @@ export class GameEngine {
     };
   }
 
-  _addLog(type, text) {
-    this.state.logs.unshift({
+  _nextMeta() {
+    const now = Date.now();
+    this.state.eventSeq += 1;
+    return {
+      seq: this.state.eventSeq,
       turn: this.state.turn,
+      elapsedSec: Math.max(0, Math.floor((now - this.state.startedAt) / 1000)),
+      timestamp: now,
+    };
+  }
+
+  getLatestLog() {
+    return this.state.logs[this.state.logs.length - 1] || null;
+  }
+
+  _addLog(type, text) {
+    const meta = this._nextMeta();
+    this.state.logs.push({
+      ...meta,
+      phase: this.state.phase,
       type,
       text,
     });
