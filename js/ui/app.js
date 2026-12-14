@@ -10,6 +10,14 @@ import { SceneRenderer } from '../engine/renderer.js';
 import { soundManager } from '../engine/sound.js';
 
 const STORAGE_KEY = 'ems_daily_progress_v1';
+const LOG_SORT_STORAGE_KEY = 'ems_daily_log_sort_v1';
+const PHASE_LABELS = {
+  scene_safety: 'G2 現場安全評估',
+  scene_care: '現場救護處置',
+  ambulance: 'G6 車內照護',
+  hospital: 'G7 急診交接',
+  finished: '任務完成',
+};
 
 const appState = {
   teamTiers: ['EMT-P', 'EMT-2'],
@@ -19,6 +27,7 @@ const appState = {
   engine: null,
   renderer: null,
   progress: loadProgress(),
+  logSortOrder: loadLogSortOrder(),
   mobileActiveTab: 'command',
   mobileStageCollapsed: false,
   mobileSeenLogCount: 0,
@@ -132,6 +141,62 @@ function syncMobileGameUI(st) {
         badge.classList.add('hidden');
       }
     }
+  }
+}
+
+function loadLogSortOrder() {
+  try {
+    return localStorage.getItem(LOG_SORT_STORAGE_KEY) === 'asc' ? 'asc' : 'desc';
+  } catch {
+    return 'desc';
+  }
+}
+
+function saveLogSortOrder(order) {
+  try {
+    localStorage.setItem(LOG_SORT_STORAGE_KEY, order);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function formatElapsedTime(sec) {
+  const safe = Math.max(0, Number(sec) || 0);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function sortByTime(items, order = 'desc') {
+  const list = [...(items || [])];
+  list.sort((a, b) => {
+    const seqDiff = (a.seq || 0) - (b.seq || 0);
+    return order === 'asc' ? seqDiff : -seqDiff;
+  });
+  return list;
+}
+
+function syncLogSortButtons() {
+  const isDesc = appState.logSortOrder !== 'asc';
+  const btnDesc = document.getElementById('btn-log-sort-desc');
+  const btnAsc = document.getElementById('btn-log-sort-asc');
+  if (btnDesc) {
+    btnDesc.classList.toggle('active', isDesc);
+    btnDesc.setAttribute('aria-pressed', isDesc ? 'true' : 'false');
+  }
+  if (btnAsc) {
+    btnAsc.classList.toggle('active', !isDesc);
+    btnAsc.setAttribute('aria-pressed', !isDesc ? 'true' : 'false');
+  }
+}
+
+function setLogSortOrder(order) {
+  const nextOrder = order === 'asc' ? 'asc' : 'desc';
+  appState.logSortOrder = nextOrder;
+  saveLogSortOrder(nextOrder);
+  syncLogSortButtons();
+  if (appState.engine) {
+    renderLogPanel(appState.engine.state, appState.engine.getSelectedPatient(), true);
   }
 }
 
@@ -477,17 +542,80 @@ function renderGameUI() {
   const selPatient = engine.getSelectedPatient();
   soundManager.updateVitalsMonitor(selPatient, st.phase);
   soundManager.updateSceneAlarm(st);
-  const findingsEl = document.getElementById('clinical-findings');
-  findingsEl.innerHTML = (selPatient?.revealedFindings || [])
-    .map((f) => `<div class="finding-box">${f}</div>`)
-    .join('');
-
-  const logEl = document.getElementById('action-log');
-  logEl.innerHTML = st.logs
-    .map((l) => `<div class="log-entry log-${l.type}"><strong>[R${l.turn}]</strong> ${l.text}</div>`)
-    .join('');
+  renderLogPanel(st, selPatient);
 
   syncMobileGameUI(st);
+}
+
+function renderLogPanel(st, selPatient, adjustScroll = false) {
+  syncLogSortButtons();
+  const order = appState.logSortOrder;
+  const findings = selPatient?.revealedFindings || [];
+  const logs = st.logs || [];
+
+  // 目前狀態列
+  const statusBar = document.getElementById('log-status-bar');
+  if (statusBar) {
+    const phaseLabel = PHASE_LABELS[st.phase] || st.phase;
+    const patientLabel = selPatient ? selPatient.name : '尚無傷患';
+    statusBar.innerHTML = `
+      <span class="log-phase-pill">📍 ${phaseLabel}</span>
+      <span class="log-status-meta">目標：<strong>${patientLabel}</strong>・線索 ${findings.length}・紀錄 ${logs.length}</span>
+    `;
+  }
+
+  // 臨床線索（依時間排序）
+  const findingsEl = document.getElementById('clinical-findings');
+  if (findingsEl) {
+    if (findings.length > 0) {
+      const latestFindingSeq = Math.max(...findings.map((f) => f.seq || 0));
+      const sortedFindings = sortByTime(findings, order);
+      findingsEl.innerHTML = `
+        <div class="log-section-label">🔍 臨床線索（${selPatient.name}・${findings.length} 項）</div>
+        ${sortedFindings
+          .map((f) => {
+            const isLatest = f.seq === latestFindingSeq;
+            const timeLabel = `${formatElapsedTime(f.elapsedSec)}・R${f.turn || 1}`;
+            return `
+              <div class="finding-box${isLatest ? ' is-latest' : ''}">
+                <div class="finding-meta">
+                  <span class="log-time-chip">${timeLabel}</span>
+                  ${f.skillName ? `<span class="finding-skill">${f.skillName}</span>` : ''}
+                  ${isLatest ? '<span class="latest-tag">最新</span>' : ''}
+                </div>
+                <div class="finding-text">${f.text}</div>
+              </div>
+            `;
+          })
+          .join('')}
+      `;
+    } else {
+      findingsEl.innerHTML = '';
+    }
+  }
+
+  // 救護紀錄（依時間排序）
+  const logEl = document.getElementById('action-log');
+  if (logEl) {
+    const latestLogSeq = logs.length ? logs[logs.length - 1].seq : null;
+    const sortedLogs = sortByTime(logs, order);
+    logEl.innerHTML = sortedLogs
+      .map((l) => {
+        const isLatest = l.seq === latestLogSeq;
+        const timeLabel = `${formatElapsedTime(l.elapsedSec)}・R${l.turn || 1}`;
+        return `
+          <div class="log-entry log-${l.type}${isLatest ? ' is-latest' : ''}">
+            <span class="log-time-chip">${timeLabel}</span>${isLatest ? '<span class="latest-tag">最新</span>' : ''}
+            <span class="log-text">${l.text}</span>
+          </div>
+        `;
+      })
+      .join('');
+
+    if (adjustScroll) {
+      logEl.scrollTop = order === 'asc' ? logEl.scrollHeight : 0;
+    }
+  }
 }
 
 function renderPatientStrip(st) {
@@ -623,7 +751,7 @@ function handleSkillClick(skillId) {
   }
   renderGameUI();
 
-  const latestLog = st.logs[0];
+  const latestLog = engine.getLatestLog();
   const toastType = res.deteriorated || latestLog?.type === 'warning'
     ? 'warning'
     : res.phaseChanged || latestLog?.type === 'phase'
@@ -659,7 +787,7 @@ function openTriageModal(patient, skillId, emtIdx, targetIdx) {
       }
       renderGameUI();
       if (res.ok) {
-        const latestLog = appState.engine.state.logs[0];
+        const latestLog = appState.engine.getLatestLog();
         showMobileToast(
           latestLog?.text || (res.triageCorrect ? '✅ 檢傷掛牌完成' : '⚠️ 已完成掛牌'),
           res.triageCorrect ? 'phase' : 'warning'
@@ -735,6 +863,10 @@ function showSummaryView() {
       </div>`
     : '';
 
+  const timelineLogs = summary.logs || [];
+  const timelineFindings = summary.findings || [];
+  const milestoneCount = timelineLogs.filter((l) => l.type === 'dispatch' || l.type === 'phase' || l.type === 'warning').length;
+
   const container = document.getElementById('summary-content');
   container.innerHTML = `
     <div class="summary-hero">
@@ -742,7 +874,7 @@ function showSummaryView() {
       <div class="summary-stars" style="color:#f4b400;">${starsHtml}</div>
       <div class="summary-score">${summary.score} 分</div>
       <p class="muted-text" style="margin-top:6px;">
-        出勤編組：主手 ${summary.team[0].tier} ＋ 副手 ${summary.team[1].tier}（最高分級：${summary.maxTier}）・耗時 ${summary.turns} 回合
+        出勤編組：主手 ${summary.team[0].tier} ＋ 副手 ${summary.team[1].tier}（最高分級：${summary.maxTier}）・耗時 ${summary.turns} 回合（${formatElapsedTime(summary.elapsedSec)}）
       </p>
     </div>
 
@@ -765,6 +897,22 @@ function showSummaryView() {
     ${triageHtml}
 
     <div class="summary-section">
+      <div class="summary-timeline-head">
+        <h3>🕒 完整勤務時間軸回顧 <span class="meta-chip">共 ${timelineLogs.length} 筆紀錄</span></h3>
+        <div class="log-sort-group" role="group" aria-label="總評時間軸排序">
+          <button id="btn-summary-sort-asc" class="log-sort-btn active" type="button" data-sort="asc" aria-pressed="true">⬆ 時間軸（起→訖）</button>
+          <button id="btn-summary-sort-desc" class="log-sort-btn" type="button" data-sort="desc" aria-pressed="false">⬇ 最新優先</button>
+        </div>
+      </div>
+      <div id="summary-timeline-filters" class="summary-timeline-filters" role="tablist" aria-label="時間軸篩選">
+        <button class="timeline-filter-btn active" type="button" data-filter="all">全部事件 (${timelineLogs.length})</button>
+        <button class="timeline-filter-btn" type="button" data-filter="findings">🔍 臨床線索 (${timelineFindings.length})</button>
+        <button class="timeline-filter-btn" type="button" data-filter="milestones">⚡ 階段與警示 (${milestoneCount})</button>
+      </div>
+      <div id="summary-timeline-list" class="summary-timeline"></div>
+    </div>
+
+    <div class="summary-section">
       <h3>📖 臺北市政府到院前緊急救護作業程序手冊（115年第六版）原始內容參考</h3>
       <p class="muted-text" style="margin-bottom:10px;">點選以下標籤檢視本情境所依據之完整手冊「程序、要旨與註解」原文：</p>
       <div id="summary-manual-tabs" class="manual-tabs">
@@ -778,6 +926,123 @@ function showSummaryView() {
       <div id="summary-manual-doc">${renderManualDocHtml(summary.manualRefs[0])}</div>
     </div>
   `;
+
+  let summarySortOrder = 'asc';
+  let summaryFilter = 'all';
+
+  const typeLabelMap = {
+    dispatch: '出勤派遣',
+    hint: '安全提醒',
+    phase: '階段推進',
+    warning: '安全／臨床警示',
+    action: '處置紀錄',
+    finding: '臨床線索',
+  };
+
+  const renderSummaryTimeline = () => {
+    const listEl = document.getElementById('summary-timeline-list');
+    if (!listEl) return;
+
+    let rawItems = [];
+    if (summaryFilter === 'findings') {
+      rawItems = timelineFindings.map((f) => ({
+        seq: f.seq,
+        turn: f.turn,
+        elapsedSec: f.elapsedSec,
+        type: 'finding',
+        badge: `${f.patientName}・${f.skillName || '臨床評估'}`,
+        phase: null,
+        text: f.text,
+      }));
+    } else if (summaryFilter === 'milestones') {
+      rawItems = timelineLogs
+        .filter((l) => l.type === 'dispatch' || l.type === 'phase' || l.type === 'warning')
+        .map((l) => ({
+          seq: l.seq,
+          turn: l.turn,
+          elapsedSec: l.elapsedSec,
+          type: l.type,
+          badge: typeLabelMap[l.type] || '事件',
+          phase: l.phase,
+          text: l.text,
+        }));
+    } else {
+      rawItems = timelineLogs.map((l) => ({
+        seq: l.seq,
+        turn: l.turn,
+        elapsedSec: l.elapsedSec,
+        type: l.type,
+        badge: typeLabelMap[l.type] || '事件',
+        phase: l.phase,
+        text: l.text,
+      }));
+    }
+
+    const sorted = sortByTime(rawItems, summarySortOrder);
+    if (!sorted.length) {
+      listEl.innerHTML = '<p class="muted-text" style="padding:10px 4px;">此分類目前無紀錄項目。</p>';
+      return;
+    }
+
+    listEl.innerHTML = sorted
+      .map((item) => {
+        const timeLabel = `${formatElapsedTime(item.elapsedSec)}・R${item.turn || 1}`;
+        const phaseText = item.phase ? PHASE_LABELS[item.phase] || item.phase : '';
+        return `
+          <div class="timeline-item timeline-${item.type}">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="timeline-card">
+              <div class="timeline-meta">
+                <span class="log-time-chip">${timeLabel}</span>
+                ${phaseText ? `<span class="timeline-phase-tag">${phaseText}</span>` : ''}
+                <span class="timeline-type-tag">${item.badge}</span>
+              </div>
+              <div class="timeline-text">${item.text}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  };
+
+  const syncSummarySortUI = () => {
+    const btnAsc = document.getElementById('btn-summary-sort-asc');
+    const btnDesc = document.getElementById('btn-summary-sort-desc');
+    if (btnAsc) {
+      btnAsc.classList.toggle('active', summarySortOrder === 'asc');
+      btnAsc.setAttribute('aria-pressed', summarySortOrder === 'asc' ? 'true' : 'false');
+    }
+    if (btnDesc) {
+      btnDesc.classList.toggle('active', summarySortOrder === 'desc');
+      btnDesc.setAttribute('aria-pressed', summarySortOrder === 'desc' ? 'true' : 'false');
+    }
+  };
+
+  document.getElementById('btn-summary-sort-asc')?.addEventListener('click', () => {
+    soundManager.play('click');
+    summarySortOrder = 'asc';
+    syncSummarySortUI();
+    renderSummaryTimeline();
+  });
+
+  document.getElementById('btn-summary-sort-desc')?.addEventListener('click', () => {
+    soundManager.play('click');
+    summarySortOrder = 'desc';
+    syncSummarySortUI();
+    renderSummaryTimeline();
+  });
+
+  container.querySelectorAll('#summary-timeline-filters .timeline-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      soundManager.play('click');
+      container.querySelectorAll('#summary-timeline-filters .timeline-filter-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      summaryFilter = btn.dataset.filter;
+      renderSummaryTimeline();
+    });
+  });
+
+  renderSummaryTimeline();
 
   container.querySelectorAll('#summary-manual-tabs .manual-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -793,6 +1058,15 @@ function showSummaryView() {
 // ==================== 初始化事件綁定 ====================
 function init() {
   syncAudioUI();
+  syncLogSortButtons();
+  document.getElementById('btn-log-sort-desc')?.addEventListener('click', () => {
+    soundManager.play('click');
+    setLogSortOrder('desc');
+  });
+  document.getElementById('btn-log-sort-asc')?.addEventListener('click', () => {
+    soundManager.play('click');
+    setLogSortOrder('asc');
+  });
   document.querySelectorAll('.btn-audio-settings').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -901,7 +1175,7 @@ function init() {
     const turnRes = appState.engine.endTurn();
     soundManager.play(turnRes?.deteriorated ? 'alarm' : 'click');
     renderGameUI();
-    const latestLog = appState.engine.state.logs[0];
+    const latestLog = appState.engine.getLatestLog();
     showMobileToast(
       latestLog?.text || `⏭️ 進入第 ${appState.engine.state.turn} 回合`,
       turnRes?.deteriorated ? 'warning' : 'info'
