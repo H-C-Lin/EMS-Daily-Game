@@ -163,6 +163,8 @@ export class GameEngine {
     let msg = `${emt.label}(${emt.tier}) 對 ${patient.name} 執行【${skill.name}】。`;
     let bubbleText = `${skill.icon} ${skill.name.slice(0, 10)}`;
     let color = '#1D6FA5';
+    let logType = null;
+    let logExtra = {};
     let roscTriggered = false;
     let triageCorrect = null;
 
@@ -292,6 +294,13 @@ export class GameEngine {
               text: finding,
             });
           }
+          logType = 'finding';
+          logExtra = {
+            patientId: patient.id,
+            patientName: patient.name,
+            skillId: skill.id,
+            skillName: skill.name,
+          };
           msg = `【${skill.name}】${finding}`;
         } else {
           msg = `${emt.label} 完成 ${patient.name} 之【${skill.name}】，數值與臨床狀態已更新。`;
@@ -747,6 +756,7 @@ export class GameEngine {
 
       case 'load_stretcher':
         state.phase = 'ambulance';
+        logType = 'phase';
         msg = `🚑 兩位 EMT 協力將傷病患安全搬運上救護車，切換至【G6 車內照護】階段！`;
         color = '#E63946';
         break;
@@ -758,6 +768,7 @@ export class GameEngine {
 
       case 'arrive_hospital':
         state.phase = 'hospital';
+        logType = 'phase';
         msg = `🏥 救護車於抵院前 100 公尺調低警鳴器並停妥急診指定車位，進入【G7 到院傷病患交接】！`;
         color = '#0284C7';
         break;
@@ -766,7 +777,7 @@ export class GameEngine {
         break;
     }
 
-    this._addLog(color === '#DC2626' ? 'warning' : 'action', msg);
+    this._addLog(logType || (color === '#DC2626' ? 'warning' : 'action'), msg, logExtra);
     return { message: msg, bubbleText, color, roscTriggered, triageCorrect };
   }
 
@@ -948,13 +959,14 @@ export class GameEngine {
     return this.state.logs[this.state.logs.length - 1] || null;
   }
 
-  _addLog(type, text) {
+  _addLog(type, text, extra = {}) {
     const meta = this._nextMeta();
     this.state.logs.push({
       ...meta,
       phase: this.state.phase,
       type,
       text,
+      ...extra,
     });
   }
 }

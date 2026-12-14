@@ -18,6 +18,14 @@ const PHASE_LABELS = {
   hospital: 'G7 急診交接',
   finished: '任務完成',
 };
+const LOG_TYPE_LABELS = {
+  dispatch: '派遣',
+  hint: '安全提醒',
+  phase: '階段推進',
+  finding: '臨床線索',
+  warning: '警示',
+  action: '處置',
+};
 
 const appState = {
   teamTiers: ['EMT-P', 'EMT-2'],
@@ -28,6 +36,7 @@ const appState = {
   renderer: null,
   progress: loadProgress(),
   logSortOrder: loadLogSortOrder(),
+  logFilter: 'all',
   mobileActiveTab: 'command',
   mobileStageCollapsed: false,
   mobileSeenLogCount: 0,
@@ -455,6 +464,7 @@ function startScenario(scenario) {
 
   appState.currentScenario = scenario;
   appState.activeSkillCategory = 'all';
+  appState.logFilter = 'all';
   appState.engine = new GameEngine(scenario, appState.teamTiers);
   appState.mobileSeenLogCount = appState.engine.state.logs.length;
 
@@ -550,8 +560,10 @@ function renderGameUI() {
 function renderLogPanel(st, selPatient, adjustScroll = false) {
   syncLogSortButtons();
   const order = appState.logSortOrder;
-  const findings = selPatient?.revealedFindings || [];
   const logs = st.logs || [];
+  const multiPatient = (st.patients?.length || 0) > 1;
+  const findingLogs = logs.filter((l) => l.type === 'finding');
+  const keyStatusLogs = logs.filter((l) => l.type === 'dispatch' || l.type === 'hint' || l.type === 'phase' || l.type === 'warning');
 
   // 目前狀態列
   const statusBar = document.getElementById('log-status-bar');
@@ -560,57 +572,67 @@ function renderLogPanel(st, selPatient, adjustScroll = false) {
     const patientLabel = selPatient ? selPatient.name : '尚無傷患';
     statusBar.innerHTML = `
       <span class="log-phase-pill">📍 ${phaseLabel}</span>
-      <span class="log-status-meta">目標：<strong>${patientLabel}</strong>・線索 ${findings.length}・紀錄 ${logs.length}</span>
+      <span class="log-status-meta">目標：<strong>${patientLabel}</strong>・線索 ${findingLogs.length}・共 ${logs.length} 筆</span>
     `;
   }
 
-  // 臨床線索（依時間排序）
-  const findingsEl = document.getElementById('clinical-findings');
-  if (findingsEl) {
-    if (findings.length > 0) {
-      const latestFindingSeq = Math.max(...findings.map((f) => f.seq || 0));
-      const sortedFindings = sortByTime(findings, order);
-      findingsEl.innerHTML = `
-        <div class="log-section-label">🔍 臨床線索（${selPatient.name}・${findings.length} 項）</div>
-        ${sortedFindings
-          .map((f) => {
-            const isLatest = f.seq === latestFindingSeq;
-            const timeLabel = `${formatElapsedTime(f.elapsedSec)}・R${f.turn || 1}`;
-            return `
-              <div class="finding-box${isLatest ? ' is-latest' : ''}">
-                <div class="finding-meta">
-                  <span class="log-time-chip">${timeLabel}</span>
-                  ${f.skillName ? `<span class="finding-skill">${f.skillName}</span>` : ''}
-                  ${isLatest ? '<span class="latest-tag">最新</span>' : ''}
-                </div>
-                <div class="finding-text">${f.text}</div>
-              </div>
-            `;
-          })
-          .join('')}
-      `;
-    } else {
-      findingsEl.innerHTML = '';
-    }
+  // 分類篩選列
+  const filterBar = document.getElementById('log-filter-bar');
+  if (filterBar) {
+    const filters = [
+      { id: 'all', label: `全部 (${logs.length})` },
+      { id: 'finding', label: `🔍 臨床線索 (${findingLogs.length})` },
+      { id: 'status', label: `⚡ 狀態與警示 (${keyStatusLogs.length})` },
+    ];
+    filterBar.innerHTML = filters
+      .map(
+        (f) =>
+          `<button class="log-filter-btn ${appState.logFilter === f.id ? 'active' : ''}" type="button" role="tab" aria-selected="${appState.logFilter === f.id ? 'true' : 'false'}" data-filter="${f.id}">${f.label}</button>`
+      )
+      .join('');
+    filterBar.querySelectorAll('.log-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundManager.play('click');
+        appState.logFilter = btn.dataset.filter;
+        renderLogPanel(st, selPatient, true);
+      });
+    });
   }
 
-  // 救護紀錄（依時間排序）
+  // 統一時間軸：派遣、安全提醒、階段推進、臨床線索、警示與處置全部依時間排序
   const logEl = document.getElementById('action-log');
   if (logEl) {
+    const filteredLogs =
+      appState.logFilter === 'finding'
+        ? findingLogs
+        : appState.logFilter === 'status'
+          ? keyStatusLogs
+          : logs;
     const latestLogSeq = logs.length ? logs[logs.length - 1].seq : null;
-    const sortedLogs = sortByTime(logs, order);
-    logEl.innerHTML = sortedLogs
-      .map((l) => {
-        const isLatest = l.seq === latestLogSeq;
-        const timeLabel = `${formatElapsedTime(l.elapsedSec)}・R${l.turn || 1}`;
-        return `
-          <div class="log-entry log-${l.type}${isLatest ? ' is-latest' : ''}">
-            <span class="log-time-chip">${timeLabel}</span>${isLatest ? '<span class="latest-tag">最新</span>' : ''}
-            <span class="log-text">${l.text}</span>
-          </div>
-        `;
-      })
-      .join('');
+    const sortedLogs = sortByTime(filteredLogs, order);
+
+    if (!sortedLogs.length) {
+      logEl.innerHTML = '<p class="muted-text" style="padding:8px 4px; font-size:0.8rem;">此分類目前尚無紀錄。</p>';
+    } else {
+      logEl.innerHTML = sortedLogs
+        .map((l) => {
+          const isLatest = l.seq === latestLogSeq;
+          const timeLabel = `${formatElapsedTime(l.elapsedSec)}・R${l.turn || 1}`;
+          const typeLabel = LOG_TYPE_LABELS[l.type] || '紀錄';
+          const patientSuffix = multiPatient && l.patientName ? `・${l.patientName}` : '';
+          return `
+            <div class="log-entry log-${l.type}${isLatest ? ' is-latest' : ''}">
+              <div class="log-entry-meta">
+                <span class="log-time-chip">${timeLabel}</span>
+                <span class="log-type-tag tag-${l.type}">${typeLabel}${patientSuffix}</span>
+                ${isLatest ? '<span class="latest-tag">最新</span>' : ''}
+              </div>
+              <div class="log-text">${l.text}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
 
     if (adjustScroll) {
       logEl.scrollTop = order === 'asc' ? logEl.scrollHeight : 0;
@@ -864,8 +886,10 @@ function showSummaryView() {
     : '';
 
   const timelineLogs = summary.logs || [];
-  const timelineFindings = summary.findings || [];
-  const milestoneCount = timelineLogs.filter((l) => l.type === 'dispatch' || l.type === 'phase' || l.type === 'warning').length;
+  const findingLogCount = timelineLogs.filter((l) => l.type === 'finding').length;
+  const milestoneCount = timelineLogs.filter(
+    (l) => l.type === 'dispatch' || l.type === 'hint' || l.type === 'phase' || l.type === 'warning'
+  ).length;
 
   const container = document.getElementById('summary-content');
   container.innerHTML = `
@@ -906,8 +930,8 @@ function showSummaryView() {
       </div>
       <div id="summary-timeline-filters" class="summary-timeline-filters" role="tablist" aria-label="時間軸篩選">
         <button class="timeline-filter-btn active" type="button" data-filter="all">全部事件 (${timelineLogs.length})</button>
-        <button class="timeline-filter-btn" type="button" data-filter="findings">🔍 臨床線索 (${timelineFindings.length})</button>
-        <button class="timeline-filter-btn" type="button" data-filter="milestones">⚡ 階段與警示 (${milestoneCount})</button>
+        <button class="timeline-filter-btn" type="button" data-filter="findings">🔍 臨床線索 (${findingLogCount})</button>
+        <button class="timeline-filter-btn" type="button" data-filter="milestones">⚡ 派遣・提醒・階段・警示 (${milestoneCount})</button>
       </div>
       <div id="summary-timeline-list" class="summary-timeline"></div>
     </div>
@@ -930,55 +954,20 @@ function showSummaryView() {
   let summarySortOrder = 'asc';
   let summaryFilter = 'all';
 
-  const typeLabelMap = {
-    dispatch: '出勤派遣',
-    hint: '安全提醒',
-    phase: '階段推進',
-    warning: '安全／臨床警示',
-    action: '處置紀錄',
-    finding: '臨床線索',
-  };
-
   const renderSummaryTimeline = () => {
     const listEl = document.getElementById('summary-timeline-list');
     if (!listEl) return;
 
-    let rawItems = [];
-    if (summaryFilter === 'findings') {
-      rawItems = timelineFindings.map((f) => ({
-        seq: f.seq,
-        turn: f.turn,
-        elapsedSec: f.elapsedSec,
-        type: 'finding',
-        badge: `${f.patientName}・${f.skillName || '臨床評估'}`,
-        phase: null,
-        text: f.text,
-      }));
-    } else if (summaryFilter === 'milestones') {
-      rawItems = timelineLogs
-        .filter((l) => l.type === 'dispatch' || l.type === 'phase' || l.type === 'warning')
-        .map((l) => ({
-          seq: l.seq,
-          turn: l.turn,
-          elapsedSec: l.elapsedSec,
-          type: l.type,
-          badge: typeLabelMap[l.type] || '事件',
-          phase: l.phase,
-          text: l.text,
-        }));
-    } else {
-      rawItems = timelineLogs.map((l) => ({
-        seq: l.seq,
-        turn: l.turn,
-        elapsedSec: l.elapsedSec,
-        type: l.type,
-        badge: typeLabelMap[l.type] || '事件',
-        phase: l.phase,
-        text: l.text,
-      }));
-    }
+    const filtered =
+      summaryFilter === 'findings'
+        ? timelineLogs.filter((l) => l.type === 'finding')
+        : summaryFilter === 'milestones'
+          ? timelineLogs.filter(
+              (l) => l.type === 'dispatch' || l.type === 'hint' || l.type === 'phase' || l.type === 'warning'
+            )
+          : timelineLogs;
 
-    const sorted = sortByTime(rawItems, summarySortOrder);
+    const sorted = sortByTime(filtered, summarySortOrder);
     if (!sorted.length) {
       listEl.innerHTML = '<p class="muted-text" style="padding:10px 4px;">此分類目前無紀錄項目。</p>';
       return;
@@ -988,6 +977,8 @@ function showSummaryView() {
       .map((item) => {
         const timeLabel = `${formatElapsedTime(item.elapsedSec)}・R${item.turn || 1}`;
         const phaseText = item.phase ? PHASE_LABELS[item.phase] || item.phase : '';
+        const baseLabel = LOG_TYPE_LABELS[item.type] || '事件';
+        const badgeText = item.patientName ? `${baseLabel}・${item.patientName}` : baseLabel;
         return `
           <div class="timeline-item timeline-${item.type}">
             <span class="timeline-dot" aria-hidden="true"></span>
@@ -995,7 +986,7 @@ function showSummaryView() {
               <div class="timeline-meta">
                 <span class="log-time-chip">${timeLabel}</span>
                 ${phaseText ? `<span class="timeline-phase-tag">${phaseText}</span>` : ''}
-                <span class="timeline-type-tag">${item.badge}</span>
+                <span class="log-type-tag tag-${item.type}">${badgeText}</span>
               </div>
               <div class="timeline-text">${item.text}</div>
             </div>

@@ -154,10 +154,17 @@
 
         <aside class="log-panel">
           <div class="log-header">
-            <h3>📋 救護紀錄與臨床線索</h3>
-            <span id="hud-turn-info" class="muted-text"></span>
+            <div class="log-header-title">
+              <h3>📋 救護紀錄與臨床線索</h3>
+              <span id="hud-turn-info" class="muted-text"></span>
+            </div>
+            <div class="log-sort-group" role="group" aria-label="紀錄時間排序">
+              <button id="btn-log-sort-desc" class="log-sort-btn active" type="button" data-sort="desc" aria-pressed="true">⬇ 最新優先</button>
+              <button id="btn-log-sort-asc" class="log-sort-btn" type="button" data-sort="asc" aria-pressed="false">⬆ 時間軸</button>
+            </div>
           </div>
-          <div id="clinical-findings" class="clinical-findings"></div>
+          <div id="log-status-bar" class="log-status-bar"></div>
+          <div id="log-filter-bar" class="log-filter-bar" role="tablist" aria-label="紀錄分類篩選"></div>
           <div id="action-log" class="action-log"></div>
         </aside>
       </div>
